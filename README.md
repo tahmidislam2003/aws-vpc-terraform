@@ -25,14 +25,23 @@ graph TD
             PrivB[Private Subnet<br/>10.0.20.0/24]
             DataB[Data Subnet<br/>10.0.200.0/24]
         end
+
+        ALB_SG[ALB Security Group<br/>inbound: 443 from 0.0.0.0/0]
+        App_SG[App Security Group<br/>inbound: 8080 from ALB SG only]
+        DB_SG[DB Security Group<br/>inbound: 5432 from App SG only]
     end
 
     IGW --> PubA
     IGW --> PubB
-    PubA -->|ALB · port 443→8080| PrivA
-    PubB -->|ALB · port 443→8080| PrivB
-    PrivA -->|App · port 5432| DataA
-    PrivB -->|App · port 5432| DataB
+    PubA --> ALB_SG
+    PubB --> ALB_SG
+    ALB_SG -->|port 8080| App_SG
+    App_SG --> PrivA
+    App_SG --> PrivB
+    PrivA -->|port 5432| DB_SG
+    PrivB -->|port 5432| DB_SG
+    DB_SG --> DataA
+    DB_SG --> DataB
     PubA --> NAT
     NAT -.->|outbound only| PrivA
     NAT -.->|outbound only| PrivB
