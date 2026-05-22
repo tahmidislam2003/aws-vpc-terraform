@@ -12,27 +12,34 @@ Production-grade three-tier VPC deployed via Terraform to AWS. Public, private, 
 graph TD
     Internet -->|HTTPS 443| IGW[Internet Gateway]
 
-    subgraph VPC["VPC — 10.0.0.0/16 · us-east-1a · Flow Logs to S3"]
-        subgraph Public["Public Subnet · 10.0.1.0/24"]
-            NACL[NACL<br/>in: 443, 1024-65535 · out: all]
-            ALB_SG[ALB Security Group<br/>443 from 0.0.0.0/0]
+    subgraph VPC["VPC — 10.0.0.0/16 · Flow Logs → S3"]
+        subgraph Public["Public Tier"]
+            PubSub1[10.0.1.0/24<br/>us-east-1a]
+            PubSub2[10.0.2.0/24<br/>us-east-1b]
             NAT[NAT Gateway]
+            ALB_SG[ALB Security Group<br/>inbound: 443 from 0.0.0.0/0]
         end
 
-        subgraph Private["Private Subnet · 10.0.10.0/24"]
-            App_SG[App Security Group<br/>8080 from ALB SG only]
+        subgraph Private["Private Tier"]
+            PrivSub1[10.0.10.0/24<br/>us-east-1a]
+            PrivSub2[10.0.20.0/24<br/>us-east-1b]
+            App_SG[App Security Group<br/>inbound: 8080 from ALB SG only]
         end
 
-        subgraph Data["Data Subnet · 10.0.100.0/24 · no internet route"]
-            DB_SG[DB Security Group<br/>5432 from App SG only]
+        subgraph Data["Data Tier — no internet route"]
+            DataSub1[10.0.100.0/24<br/>us-east-1a]
+            DataSub2[10.0.200.0/24<br/>us-east-1b]
+            DB_SG[DB Security Group<br/>inbound: 5432 from App SG only]
         end
     end
 
-    IGW --> NACL
-    NACL --> ALB_SG
+    IGW --> PubSub1
+    IGW --> PubSub2
+    PubSub1 --> NAT
     ALB_SG -->|port 8080| App_SG
     App_SG -->|port 5432| DB_SG
-    App_SG -.->|outbound| NAT
+    NAT -.->|outbound| PrivSub1
+    NAT -.->|outbound| PrivSub2
 ```
 
 ---
