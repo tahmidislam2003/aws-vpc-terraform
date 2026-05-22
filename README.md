@@ -27,8 +27,8 @@ graph TD
     PrivSub1 -.-|app instances| App_SG
     PrivSub2 -.-|app instances| App_SG
 
-    DB_SG -.-|in data subnets| DataSub1[Data Subnet 1<br/>10.0.100.0/24<br/>us-east-1a<br/>no internet route]
-    DB_SG -.-|in data subnets| DataSub2[Data Subnet 2<br/>10.0.200.0/24<br/>us-east-1b<br/>no internet route]
+    DB_SG -.-|db instances| DataSub1[Data Subnet 1<br/>10.0.100.0/24<br/>us-east-1a<br/>no internet route]
+    DB_SG -.-|db instances| DataSub2[Data Subnet 2<br/>10.0.200.0/24<br/>us-east-1b<br/>no internet route]
 ```
 
 ---
