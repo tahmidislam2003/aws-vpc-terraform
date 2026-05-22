@@ -9,42 +9,19 @@ Production-grade three-tier VPC deployed via Terraform to AWS. Public, private, 
 ## Architecture
 
 ```mermaid
-graph TD
+graph LR
     Internet -->|HTTPS 443| IGW[Internet Gateway]
 
     subgraph VPC["VPC — 10.0.0.0/16 · Flow Logs → S3"]
-        subgraph AZA["us-east-1a"]
-            PubA[Public Subnet<br/>10.0.1.0/24]
-            NAT[NAT Gateway]
-            PrivA[Private Subnet<br/>10.0.10.0/24]
-            DataA[Data Subnet<br/>10.0.100.0/24]
-        end
-
-        subgraph AZB["us-east-1b"]
-            PubB[Public Subnet<br/>10.0.2.0/24]
-            PrivB[Private Subnet<br/>10.0.20.0/24]
-            DataB[Data Subnet<br/>10.0.200.0/24]
-        end
-
-        ALB_SG[ALB Security Group<br/>inbound: 443 from 0.0.0.0/0]
-        App_SG[App Security Group<br/>inbound: 8080 from ALB SG only]
-        DB_SG[DB Security Group<br/>inbound: 5432 from App SG only]
+        Pub1[Public Subnet<br/>10.0.1.0/24 · us-east-1a]
+        Pub2[Public Subnet<br/>10.0.2.0/24 · us-east-1b]
+        NAT[NAT Gateway]
     end
 
-    IGW --> PubA
-    IGW --> PubB
-    PubA --> ALB_SG
-    PubB --> ALB_SG
-    ALB_SG -->|port 8080| App_SG
-    App_SG --> PrivA
-    App_SG --> PrivB
-    PrivA -->|port 5432| DB_SG
-    PrivB -->|port 5432| DB_SG
-    DB_SG --> DataA
-    DB_SG --> DataB
-    PubA --> NAT
-    NAT -.->|outbound only| PrivA
-    NAT -.->|outbound only| PrivB
+    IGW --> Pub1
+    IGW --> Pub2
+    Pub1 --> NAT
+    NAT -.->|outbound only| Internet
 ```
 
 ---
