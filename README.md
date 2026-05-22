@@ -22,13 +22,13 @@ graph TD
     ALB_SG -->|port 8080 from ALB SG| App_SG[App Security Group<br/>inbound: 8080 from ALB SG only]
     App_SG -->|port 5432 from App SG| DB_SG[DB Security Group<br/>inbound: 5432 from App SG only]
 
-    NAT --- PrivSub1[Private Subnet 1<br/>10.0.10.0/24<br/>us-east-1a<br/>outbound via NAT]
-    NAT --- PrivSub2[Private Subnet 2<br/>10.0.20.0/24<br/>us-east-1b<br/>outbound via NAT]
+    NAT -.-|outbound| PrivSub1[Private Subnet 1<br/>10.0.10.0/24<br/>us-east-1a]
+    NAT -.-|outbound| PrivSub2[Private Subnet 2<br/>10.0.20.0/24<br/>us-east-1b]
     PrivSub1 -.-|app instances| App_SG
     PrivSub2 -.-|app instances| App_SG
 
-    DataSub1[Data Subnet 1<br/>10.0.100.0/24<br/>us-east-1a<br/>no internet route] -.-|db instances| DB_SG
-    DataSub2[Data Subnet 2<br/>10.0.200.0/24<br/>us-east-1b<br/>no internet route] -.-|db instances| DB_SG
+    DB_SG -.-|in data subnets| DataSub1[Data Subnet 1<br/>10.0.100.0/24<br/>us-east-1a<br/>no internet route]
+    DB_SG -.-|in data subnets| DataSub2[Data Subnet 2<br/>10.0.200.0/24<br/>us-east-1b<br/>no internet route]
 ```
 
 ---
