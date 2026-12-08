@@ -1,5 +1,5 @@
 resource "aws_route_table" "public" {
-vpc_id = aws_pythonvpc.main.id
+vpc_id = aws_vpc.main.id
 
 
 route {
