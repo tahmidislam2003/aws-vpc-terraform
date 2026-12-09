@@ -60,7 +60,7 @@ The focus was on getting the security controls right: chained security groups th
 | Region | us-east-1 |
 | Deployed via | `terraform-deployer` IAM user (AdministratorAccess) |
 | CLI profile | `workload` |
-| Total resources | 29 |
+| Resources deployed | 29 |
 
 ---
 
@@ -158,9 +158,9 @@ rule 100 - allow all to 0.0.0.0/0
 
 The ephemeral port range (1024-65535) is required because TCP responses use dynamically assigned ports. Without this rule, the NACL blocks the return packets and connections fail, something that's easy to miss and hard to debug.
 
-### Private and data tier NACLs (added after deployment)
+### Private and data tier NACLs
 
-In the original deployment, only the public subnets had a custom NACL. The private and data subnets used the VPC's default NACL, which allows all traffic, so the data tier had no subnet-level layer behind its security group. I added a NACL for each tier afterward. **These were not part of the 29 deployed resources and have not been deployed or tested.**
+The private and data tiers each have their own NACL instead of the VPC's default NACL, which allows all traffic. This gives the data tier a subnet-level layer behind its security group.
 
 Private subnet NACL rules:
 

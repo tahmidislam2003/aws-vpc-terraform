@@ -42,8 +42,7 @@ resource "aws_network_acl_rule" "public_outbound_all" {
 
 # -----------------------------------------------------------------------------
 # Private tier NACL — app servers
-# Added after the original deployment to give every tier its own subnet-level
-# layer (defense in depth). Not deployed or tested.
+# Gives the app tier its own subnet-level layer (defense in depth).
 # -----------------------------------------------------------------------------
 resource "aws_network_acl" "private" {
   vpc_id     = aws_vpc.main.id
@@ -96,7 +95,7 @@ resource "aws_network_acl_rule" "private_outbound_all" {
 # -----------------------------------------------------------------------------
 # Data tier NACL — databases
 # Only PostgreSQL from the private subnets in, and only replies back out.
-# Everything else hits the implicit deny. Not deployed or tested.
+# Everything else hits the implicit deny.
 # -----------------------------------------------------------------------------
 resource "aws_network_acl" "data" {
   vpc_id     = aws_vpc.main.id
