@@ -76,7 +76,7 @@ terraform/
 ├── routing.tf         # Route tables and associations
 ├── nat.tf             # Internet gateway, EIP, NAT gateway
 ├── security_groups.tf # ALB, App, and DB security groups
-├── nacls.tf           # Public subnet NACL rules
+├── nacls.tf           # NACLs for the public, private, and data tiers
 ├── flow_logs.tf       # VPC flow log → S3 bucket
 └── outputs.tf         # VPC ID, subnet IDs, SG IDs
 ```
@@ -157,6 +157,35 @@ rule 100 - allow all to 0.0.0.0/0
 ```
 
 The ephemeral port range (1024-65535) is required because TCP responses use dynamically assigned ports. Without this rule, the NACL blocks the return packets and connections fail, something that's easy to miss and hard to debug.
+
+### Private and data tier NACLs (added after deployment)
+
+In the original deployment, only the public subnets had a custom NACL. The private and data subnets used the VPC's default NACL, which allows all traffic, so the data tier had no subnet-level layer behind its security group. I added a NACL for each tier afterward. **These were not part of the 29 deployed resources and have not been deployed or tested.**
+
+Private subnet NACL rules:
+
+```hcl
+# Inbound: app traffic from the load balancer
+rule 100/101 - allow TCP 8080 from each public subnet
+
+# Inbound: return traffic (internet replies via NAT, database replies)
+rule 200 - allow TCP 1024-65535 from 0.0.0.0/0
+
+# Outbound: all traffic (security groups control per-server egress)
+rule 100 - allow all to 0.0.0.0/0
+```
+
+Data subnet NACL rules:
+
+```hcl
+# Inbound: PostgreSQL from the app tier only
+rule 100/101 - allow TCP 5432 from each private subnet
+
+# Outbound: replies to the app tier only
+rule 100/101 - allow TCP 1024-65535 to each private subnet
+```
+
+Everything else hits the implicit deny, so the database tier only accepts PostgreSQL from the app subnets even if its security group were misconfigured. DNS to the VPC resolver is not filtered by NACLs.
 
 ---
 
