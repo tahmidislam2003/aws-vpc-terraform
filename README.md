@@ -284,7 +284,7 @@ ACCEPT logs show what's actually communicating inside the VPC. REJECT logs alone
 
 ---
 
-## What I'd change in production
+## Known gaps and what I'd change in production
 
 - **Deployment identity:** replace the `terraform.deployer` IAM user's long-lived access key with role assumption (`assume_role`) or a scoped deployment role run from a CI pipeline.
 - **NAT high availability:** one NAT gateway per AZ, with a private route table per AZ, so the app tier keeps outbound access if one AZ fails. This lab used a single NAT gateway to limit cost.
@@ -292,6 +292,7 @@ ACCEPT logs show what's actually communicating inside the VPC. REJECT logs alone
 - **Availability zones:** look them up with `data "aws_availability_zones"` instead of hardcoding names, so changing the region can't break the build.
 - **Default security group:** manage it in Terraform with no rules, per the CIS AWS Foundations Benchmark.
 - **Flow log retention:** send logs to a dedicated log-archive account with retention and deletion protection, so evidence outlives the infrastructure.
+- **`count` vs `for_each`:** subnets use `count`, which tracks copies by list position, so removing an earlier CIDR would shift and rebuild later subnets. `for_each` with named keys avoids that.
 - **Remote state:** encrypted S3 backend with state locking instead of local state.
 - **Validation:** launch test instances in each tier, attempt allowed and blocked connections, and confirm the matching ACCEPT/REJECT records in the flow logs.
 
