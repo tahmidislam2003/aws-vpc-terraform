@@ -1,6 +1,6 @@
 # AWS VPC with Terraform
 
-Production-grade three-tier VPC deployed via Terraform to AWS. Public, private, and data subnets across two availability zones, with least-privilege chained security groups, NACLs, NAT gateway, and VPC flow logs to S3.
+Three-tier VPC, modeled on production patterns, deployed via Terraform to AWS. Public, private, and data subnets across two availability zones, with least-privilege chained security groups, NACLs, NAT gateway, and VPC flow logs to S3.
 
 29 resources deployed. All destroyed after screenshots were taken.
 
@@ -58,7 +58,7 @@ The focus was on getting the security controls right: chained security groups th
 |---|---|
 | Account | WorkloadAccount (943193395057) |
 | Region | us-east-1 |
-| Deployed via | `terraform-deployer` IAM user (AdministratorAccess) |
+| Deployed via | `terraform.deployer` IAM user (AdministratorAccess) |
 | CLI profile | `workload` |
 | Resources deployed | 29 |
 
@@ -70,7 +70,6 @@ The focus was on getting the security controls right: chained security groups th
 terraform/
 ├── main.tf            # Provider config (workload account, us-east-1)
 ├── variables.tf       # VPC CIDR, subnet CIDRs, AZs, project name
-├── terraform.tfvars   # Variable values
 ├── vpc.tf             # VPC resource with DNS support enabled
 ├── subnets.tf         # 6 subnets (2 public, 2 private, 2 data)
 ├── routing.tf         # Route tables and associations
@@ -78,7 +77,7 @@ terraform/
 ├── security_groups.tf # ALB, App, and DB security groups
 ├── nacls.tf           # NACLs for the public, private, and data tiers
 ├── flow_logs.tf       # VPC flow log → S3 bucket
-└── outputs.tf         # VPC ID, subnet IDs, SG IDs
+└── outputs.tf         # VPC ID, subnet IDs, NAT gateway ID, flow log bucket
 ```
 
 ---
@@ -135,7 +134,7 @@ ingress {
 }
 ```
 
-The DB has no egress rule defined. By default, AWS blocks all inbound traffic not explicitly allowed. The DB SG only opens port 5432 to the App SG, nothing else.
+The DB SG has no egress rule. Terraform removes AWS's default allow-all egress rule, so the database can't initiate any outbound connection, while replies to the app tier still flow because security groups are stateful. Inbound, it only opens port 5432 to the App SG.
 
 ---
 
@@ -216,7 +215,7 @@ Flow logs capture all traffic (ACCEPT and REJECT) for the entire VPC and ship th
 ### 2. VPC in console
 ![VPC](screenshots/Security_VPC.png)
 
-The VPC in the AWS console with the correct CIDR (10.0.0.0/16), DNS resolution and DNS hostnames both enabled. DNS support is required if you want EC2 instances to resolve each other by hostname rather than just IP.
+The VPC in the AWS console with the correct CIDR (10.0.0.0/16), DNS resolution and DNS hostnames both enabled. DNS resolution lets instances look up names through the VPC's built-in resolver; DNS hostnames gives instances their own DNS names.
 
 ---
 
@@ -280,5 +279,19 @@ ACCEPT logs show what's actually communicating inside the VPC. REJECT logs alone
 - Network ACLs (stateless rules, ephemeral port handling)
 - NAT gateway for private subnet outbound access
 - VPC flow logs to S3
-- Terraform IaC (10 files, 29 resources, multi-file organization)
+- Terraform IaC (10 files, 29 resources deployed, multi-file organization)
 - AWS multi-account deployment with named CLI profiles
+
+---
+
+## What I'd change in production
+
+- **Deployment identity:** replace the `terraform.deployer` IAM user's long-lived access key with role assumption (`assume_role`) or a scoped deployment role run from a CI pipeline.
+- **NAT high availability:** one NAT gateway per AZ, with a private route table per AZ, so the app tier keeps outbound access if one AZ fails. This lab used a single NAT gateway to limit cost.
+- **Public NACL:** allow inbound traffic from the VPC CIDR so private-tier traffic on ports other than 443 (and UDP) can reach the NAT gateway.
+- **Availability zones:** look them up with `data "aws_availability_zones"` instead of hardcoding names, so changing the region can't break the build.
+- **Default security group:** manage it in Terraform with no rules, per the CIS AWS Foundations Benchmark.
+- **Flow log retention:** send logs to a dedicated log-archive account with retention and deletion protection, so evidence outlives the infrastructure.
+- **Remote state:** encrypted S3 backend with state locking instead of local state.
+- **Validation:** launch test instances in each tier, attempt allowed and blocked connections, and confirm the matching ACCEPT/REJECT records in the flow logs.
+
